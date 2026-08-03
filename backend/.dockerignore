@@ -1,0 +1,11 @@
+__pycache__
+*.pyc
+.venv
+venv
+guard_events.db
+*.db-wal
+*.db-shm
+*.log
+.git
+.env*
+tests

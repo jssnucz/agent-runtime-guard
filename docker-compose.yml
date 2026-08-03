@@ -1,10 +1,31 @@
-# 占位编排：web/backend 的 Dockerfile 与真实服务配置在各自模块就绪后完善
 services:
   web:
     build: ./web
     ports:
       - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE=http://localhost:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
   backend:
     build: ./backend
     ports:
       - "8000:8000"
+    environment:
+      - MOCK_LLM=1
+      - GUARD_DB=/app/data/guard_events.db
+      # 接入真实模型（可选）：取消注释并填入上游配置
+      # - MOCK_LLM=0
+      # - UPSTREAM_BASE=https://api.openai.com/v1
+      # - UPSTREAM_KEY=sk-xxx
+      # - UPSTREAM_MODEL=gpt-4o-mini
+      # - AI_API_KEY=sk-xxx
+      # - AI_BASE_URL=https://api.openai.com/v1
+    volumes:
+      - arg-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  arg-data:

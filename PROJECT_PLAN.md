@@ -202,6 +202,7 @@ flowchart TB
 | W5 | 处置：Kill Switch + 智能降级（PII 脱敏）+ 控制台 v1（风险分） | 敏感读取返回脱敏内容；风险分能定位问题 agent |
 | W6 | 因果链回放 + 策略沙箱 + CLI 一键部署 | 事故可逐步重演；策略上线前可预览影响 |
 | W7 | 三 agent 异构演示 + 指标评测 + README/Notebook/视频 + 开源发布 | 交付物完整、可一键复现 |
+| W8 | Obsidian 知识库（威胁模型/防御框架/标准/实战）+ RAG 打通 + 前端测试/容器化/依赖安全基线 | 13 篇笔记可 ingest 入库检索；npm audit 0 漏洞；Dockerfile 可构建 |
 
 ### 4.3 关键指标（README 必放）
 

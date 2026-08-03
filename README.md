@@ -74,6 +74,16 @@ flowchart TB
 cd web
 npm install
 npm run dev        # http://localhost:3000
+npm test           # vitest 单元测试（10 个用例）
+npm run lint       # eslint
+```
+
+### 一键部署（Docker）
+
+```bash
+docker compose up --build
+# 前端 http://localhost:3000 · 后端 http://localhost:8000（默认 Mock LLM，无需外部 key）
+# 接入真实模型：编辑 docker-compose.yml 中 backend 环境变量（UPSTREAM_*/AI_*）
 ```
 
 ### 后端（骨架）
