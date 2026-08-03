@@ -6,17 +6,31 @@ const W = 760;
 const H = 170;
 const P = 26;
 
-function genTrendData(n: number): number[] {
+// 固定种子 PRNG（mulberry32）：服务端与客户端生成完全一致的数据序列，
+// 避免 Math.random 导致的 SSR/CSR hydration mismatch（数据确定性）。
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function genTrendData(n: number, seed = 20260803): number[] {
+  const rand = mulberry32(seed);
   const data: number[] = [];
-  let v = 34 + Math.random() * 8;
+  let v = 34 + rand() * 8;
   for (let i = 0; i < n; i++) {
-    v = Math.max(8, Math.min(92, v + (Math.random() * 9 - 4.2)));
+    v = Math.max(8, Math.min(92, v + (rand() * 9 - 4.2)));
     data.push(v);
   }
   return data;
 }
 
-// 模块加载时生成一次随机趋势（render 保持纯函数）
+// 模块加载时生成一次趋势（render 保持纯函数，确定性种子保证 SSR/CSR 一致）
 const TREND_DATA = genTrendData(40);
 
 export default function TrendChart() {
