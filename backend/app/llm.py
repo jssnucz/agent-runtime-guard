@@ -9,12 +9,22 @@ import httpx
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1")
 AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_CHAT_MODEL = os.getenv("AI_CHAT_MODEL", "gpt-4o-mini")
-AI_EMBED_MODEL = os.getenv("AI_EMBED_MODEL", "text-embedding-3-small")
+AI_EMBED_MODEL = os.getenv("EMBED_MODEL") or os.getenv("AI_EMBED_MODEL", "text-embedding-3-small")
+# 独立 embedding 配置（如 chat 用 DeepSeek、embedding 用 SiliconFlow/BGE）：
+# 不设置时回退到 chat 的 base/key（向后兼容），仍失败则由 kb 回退 mock_embed。
+EMBED_BASE_URL = os.getenv("EMBED_BASE_URL", AI_BASE_URL)
+EMBED_API_KEY = os.getenv("EMBED_API_KEY", AI_API_KEY)
 _TIMEOUT = float(os.getenv("AI_TIMEOUT", "10"))
 
 
 def available() -> bool:
+    """chat 侧是否可用（语义研判等）。"""
     return bool(AI_API_KEY)
+
+
+def embed_available() -> bool:
+    """embedding 侧是否可用（RAG 向量化）。"""
+    return bool(EMBED_API_KEY)
 
 
 def chat_json(messages: List[dict]) -> Optional[dict]:
@@ -40,14 +50,14 @@ def chat_json(messages: List[dict]) -> Optional[dict]:
 
 
 def embed(texts: List[str]) -> Optional[List[List[float]]]:
-    if not available():
+    if not embed_available():
         return None
     try:
         with httpx.Client(timeout=_TIMEOUT) as client:
             r = client.post(
-                AI_BASE_URL.rstrip("/") + "/embeddings",
+                EMBED_BASE_URL.rstrip("/") + "/embeddings",
                 json={"model": AI_EMBED_MODEL, "input": texts},
-                headers={"Authorization": f"Bearer {AI_API_KEY}"},
+                headers={"Authorization": f"Bearer {EMBED_API_KEY}"},
             )
             r.raise_for_status()
             return [list(map(float, d["embedding"])) for d in r.json()["data"]]

@@ -116,7 +116,15 @@ curl -X POST http://127.0.0.1:8000/v1/chat/completions \
 ```
 
 默认 `MOCK_LLM=1`（无需真实 key 体验全链路）。接入真实模型：
-`UPSTREAM_BASE=https://api.openai.com/v1 UPSTREAM_KEY=sk-xxx UPSTREAM_MODEL=gpt-4o-mini MOCK_LLM=0`
+`UPSTREAM_BASE=https://api.deepseek.com/v1 UPSTREAM_KEY=sk-xxx UPSTREAM_MODEL=deepseek-v4-flash MOCK_LLM=0`
+
+**AI 增强层模型选型（DeepSeek 方案）**：chat（语义研判/审批辅助）用 DeepSeek `deepseek-v4-flash`（JSON 输出、1M context、低成本）；embedding（知识库 RAG）DeepSeek 官方暂未提供，需独立配置（推荐硅基流动 `BAAI/bge-m3`）。完整配置见 `backend/.env.example`：
+
+```bash
+AI_BASE_URL=https://api.deepseek.com/v1   AI_API_KEY=sk-xxx   AI_CHAT_MODEL=deepseek-v4-flash
+EMBED_BASE_URL=https://api.siliconflow.cn/v1   EMBED_API_KEY=sk-xxx   EMBED_MODEL=BAAI/bge-m3
+GUARD_AI_SEMANTIC=1        # 启用 LLM 提示注入语义研判
+```
 
 已实现接口：`POST /v1/chat/completions`（网关转发/拦截）、`GET /api/events`（事件流）、`GET /api/agents`、`POST /api/agents/{id}/pause|resume`（Kill Switch，跨进程实时生效）、`POST /api/incident/demo`（演示事故）、`GET /api/mcp/policy`、`POST /api/policy/sandbox`（策略回放预览）+ `GET /api/policy/sandbox/current`、`GET /api/policy` + `POST /api/policy/apply`（共享策略实时下发）。
 
