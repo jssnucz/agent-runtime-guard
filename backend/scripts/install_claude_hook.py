@@ -15,7 +15,7 @@ def main() -> int:
     args = parser.parse_args()
 
     settings = Path.home() / ".claude" / "settings.json"
-    script = Path(__file__).resolve()
+    script = Path(__file__).resolve().with_name("claude_hook.py")
     cmd = f'"{sys.executable}" "{script}"'
 
     data = {}
