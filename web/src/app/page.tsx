@@ -53,6 +53,9 @@ export default function OverviewPage() {
             desc: a.desc,
             risk: 25 + ((a.id.charCodeAt(1) % 3) + 1) * 15,
             paused: a.paused,
+            active: a.active,
+            events: a.events,
+            last_seen: a.last_seen,
           }))
         );
         setLive(true);
@@ -198,7 +201,7 @@ export default function OverviewPage() {
           <TrendChart />
         </Panel>
         <Panel title="Agent 健康度" tag={<><LiveDot />实时</>}>
-          <AgentList agents={agents} onTogglePause={togglePause} />
+          <AgentList agents={live ? agents.filter((a) => a.active !== false) : agents} onTogglePause={togglePause} />
         </Panel>
       </section>
       <section className="grid grid-cols-1 gap-3.5 xl:grid-cols-[1fr_372px]">

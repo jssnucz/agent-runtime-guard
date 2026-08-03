@@ -4,7 +4,7 @@ import os
 import sqlite3
 import threading
 import time
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.getenv("GUARD_DB", os.path.join(_BASE, "..", "guard_events.db"))
@@ -96,6 +96,27 @@ def add(
             conn.commit()
         finally:
             conn.close()
+
+
+def activity() -> Dict[str, Dict[str, object]]:
+    with _lock:
+        conn = _connect()
+        try:
+            counts = conn.execute(
+                "SELECT agent_id, COUNT(*) FROM events GROUP BY agent_id"
+            ).fetchall()
+            last_seen = {}
+            for row in conn.execute(
+                "SELECT agent_id, ts FROM events ORDER BY id DESC"
+            ).fetchall():
+                if row[0] not in last_seen:
+                    last_seen[row[0]] = row[1]
+        finally:
+            conn.close()
+    return {
+        aid: {"events": c, "last_seen": last_seen.get(aid)}
+        for aid, c in counts
+    }
 
 
 def list_events(limit: int = 50) -> List[dict]:

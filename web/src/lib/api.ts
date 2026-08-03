@@ -8,6 +8,9 @@ export interface ApiAgent {
   desc: string;
   key: string;
   paused: boolean;
+  active?: boolean;
+  events?: number;
+  last_seen?: string;
 }
 
 export async function getAgents(): Promise<ApiAgent[]> {

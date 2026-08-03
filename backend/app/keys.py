@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
 
-from . import state
+from . import events, state
 
 
 @dataclass
@@ -45,6 +45,7 @@ def set_paused(agent_id: str, paused: bool) -> bool:
 
 
 def list_agents() -> List[dict]:
+    act = events.activity()
     return [
         {
             "id": a.id,
@@ -52,6 +53,9 @@ def list_agents() -> List[dict]:
             "desc": a.desc,
             "key": a.key,
             "paused": state.get_paused(a.id),
+            "active": (act.get(a.id) or {}).get("events", 0) > 0,
+            "events": (act.get(a.id) or {}).get("events", 0),
+            "last_seen": (act.get(a.id) or {}).get("last_seen"),
         }
         for a in AGENTS
     ]

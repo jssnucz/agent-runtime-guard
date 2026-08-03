@@ -21,6 +21,9 @@ export interface AgentInfo {
   desc: string;
   risk: number;
   paused: boolean;
+  active?: boolean;
+  events?: number;
+  last_seen?: string;
 }
 
 export interface AlertItem {

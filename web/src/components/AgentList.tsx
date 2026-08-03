@@ -14,12 +14,13 @@ export default function AgentList({ agents, onTogglePause }: Props) {
         const c = 2 * Math.PI * 22;
         const off = c * (1 - a.risk / 100);
         const color = a.risk > 60 ? "#F87171" : a.risk > 35 ? "#FBBF24" : "#34D399";
+        const inactive = a.active === false;
         return (
           <div
             key={a.id}
             className={`flex items-center gap-3 rounded-lg border border-white/10 bg-panel2/80 p-3 backdrop-blur-md transition-all hover:border-cyan/30 ${
               a.paused ? "opacity-50 grayscale" : ""
-            }`}
+            } ${inactive ? "opacity-45 saturate-50" : ""}`}
           >
             <div className="relative h-14 w-14 flex-none">
               <svg width={56} height={56} className="-rotate-90">
@@ -52,12 +53,23 @@ export default function AgentList({ agents, onTogglePause }: Props) {
               <div className="flex items-center gap-2 text-[13px] font-semibold">
                 <span
                   className={`h-2 w-2 flex-none rounded-full ${
-                    a.paused ? "bg-t3" : a.risk > 60 ? "bg-amber" : "bg-green"
+                    a.paused ? "bg-t3" : inactive ? "bg-t3" : a.risk > 60 ? "bg-amber" : "bg-green"
                   }`}
                 />
                 {a.name}
+                {a.events !== undefined && a.events > 0 && (
+                  <span className="font-mono text-[10px] text-t3">{a.events} 事件</span>
+                )}
               </div>
               <div className="mt-0.5 truncate font-mono text-[11px] text-t3">{a.desc}</div>
+              {inactive && (
+                <div className="mt-1 w-fit rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-t3">
+                  无活动
+                </div>
+              )}
+              {a.active && a.last_seen && (
+                <div className="mt-1 font-mono text-[10px] text-t3">最近 {a.last_seen}</div>
+              )}
             </div>
             <button
               onClick={() => onTogglePause(a.id)}
