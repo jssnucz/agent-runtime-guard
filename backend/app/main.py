@@ -91,6 +91,7 @@ def mcp_policy_ep() -> dict:
     return {
         "allow": sorted(cur["allow_tools"]),
         "sensitive_paths": cur["sensitive_paths"],
+        "sanitize_paths": cur.get("sanitize_paths") or [],
     }
 
 
