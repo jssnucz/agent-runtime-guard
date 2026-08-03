@@ -37,7 +37,9 @@ export function makeEvent(
   action: string,
   msg: string,
   owasp?: string,
-  taint?: boolean
+  taint?: boolean,
+  ts?: string
 ): EventItem {
-  return { id: nextId(), sev, ts: nowTs(), who, action, msg, owasp, taint };
+  // ts 默认 nowTs()；传入固定 ts 时两端（SSR/CSR）确定性一致，避免 hydration mismatch
+  return { id: nextId(), sev, ts: ts ?? nowTs(), who, action, msg, owasp, taint };
 }

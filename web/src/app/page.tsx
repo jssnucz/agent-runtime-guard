@@ -36,13 +36,22 @@ export default function OverviewPage() {
     { id: 1, agent: "数据Agent", op: "git push --force", target: "repo: ai-etl", rule: "OWASP-MCP-08 高危命令", status: "pending" },
     { id: 2, agent: "交易Agent", op: "写库 DELETE", target: "orders_staging", rule: "OWASP-MCP-05 数据写操作", status: "pending" },
   ]);
-  const [events, setEvents] = useState<EventItem[]>(() => [
-    makeEvent("info", "系统", "初始化", "Agent Runtime Guard v0.1 已就绪（模拟模式）"),
-    makeEvent("info", "网关", "MCP", "透明网关已连接 3 个 Agent、4 个工具"),
-    makeEvent("warn", "策略引擎", "规则", "新策略 guard:taint-rule-v3 已通过沙箱回放（影响 2 条调用）"),
-  ]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+
   const [edgeCrit, setEdgeCrit] = useState<string | null>(null);
 
+  /* ---- sim mode：首帧后异步填充模拟事件（SSR 首帧为空，SSR/CSR 一致，防 hydration mismatch） ---- */
+  useEffect(() => {
+    if (live) return;
+    const t = setTimeout(() => {
+      setEvents([
+        makeEvent("info", "系统", "初始化", "Agent Runtime Guard v0.1 已就绪（模拟模式）"),
+        makeEvent("info", "网关", "MCP", "透明网关已连接 3 个 Agent、4 个工具"),
+        makeEvent("warn", "策略引擎", "规则", "新策略 guard:taint-rule-v3 已通过沙箱回放（影响 2 条调用）"),
+      ]);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [live]);
   /* ---- probe backend ---- */
   useEffect(() => {
     let cancelled = false;

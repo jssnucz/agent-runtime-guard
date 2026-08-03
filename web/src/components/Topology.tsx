@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AgentInfo, EventItem } from "@/lib/types";
 
 const NODES = [
@@ -31,7 +31,17 @@ interface Props {
 
 export default function Topology({ agents, edgeCrit, events }: Props) {
   const pausedIds = new Set(agents.filter((a) => a.paused).map((a) => a.id));
-  const now = secOfDay(new Date().toTimeString().slice(0, 8));
+  // 客户端时钟：首帧 0（SSR/CSR 确定性一致，防 hydration mismatch），rAF/interval 异步更新
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(secOfDay(new Date().toTimeString().slice(0, 8)));
+    const raf = requestAnimationFrame(tick);
+    const id = setInterval(tick, 1000);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(id);
+    };
+  }, []);
 
   const { byAgent, byTool } = useMemo(() => {
     const agentMap = new Map(NODES.map((n) => [n.name, n.id]));
