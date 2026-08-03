@@ -142,6 +142,25 @@ python tests\test_mcp_gateway.py   # 7/7：透传/白名单/敏感路径/密钥/
 
 > 状态同步：控制台"暂停/恢复"写入共享 `agent_state` 表，LLM 网关（每次请求）与 MCP relay（每次 tools/call）实时读取，一个按钮全停；状态跨重启持久。状态读取失败 fail-open（放行 + warn 事件）。
 
+### Claude Code 监控（Hook 接入）
+
+通过 Claude Code hooks 把真实 IDE 会话接入监控：
+
+```powershell
+cd backend
+python scripts\install_claude_hook.py    # 写入 ~/.claude/settings.json（自动备份）
+# 卸载：python scripts\install_claude_hook.py --uninstall
+```
+
+安装后每次 Claude Code 会话的 SessionStart/PreToolUse/PostToolUse/Stop 都会进入统一事件流；PreToolUse 由共享策略实时裁决——敏感路径（finance/薪资/.env 等）、密钥参数、风险超阈值、Agent 被暂停时返回 `block`，其余放行（fail-open 保证不阻塞）。控制台 Agent 列表出现"Claude Code（cc1）"，可一键暂停。
+
+```bash
+# 手动验证 hook 脚本（模拟 PreToolUse）
+cd backend
+echo '{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"D:/finance/x.xlsx"}}' | python scripts\claude_hook.py
+# -> {"decision": "block", "reason": "tool input touches sensitive path: finance"}
+```
+
 ## 设计规范
 
 - 深色安全运维台风格（Dark Security Console）
