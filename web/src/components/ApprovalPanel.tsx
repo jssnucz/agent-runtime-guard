@@ -11,15 +11,12 @@ interface Props {
 }
 
 export default function ApprovalPanel({ approvals: mockApprovals, onDecide, live }: Props) {
-  const [items, setItems] = useState<ApprovalItem[]>(mockApprovals);
+  const [fetched, setFetched] = useState<ApprovalItem[] | null>(null);
   const [ready, setReady] = useState<boolean>(!live);
+  const items = live ? (fetched ?? []) : mockApprovals;
 
   useEffect(() => {
-    if (!live) {
-      setItems(mockApprovals);
-      setReady(true);
-      return;
-    }
+    if (!live) return;
     let stop = false;
     (async () => {
       try {
@@ -27,7 +24,7 @@ export default function ApprovalPanel({ approvals: mockApprovals, onDecide, live
         if (!r.ok) throw new Error();
         const d = await r.json();
         if (stop) return;
-        setItems(
+        setFetched(
           (d.items ?? []).map((x: { id: number; agent_id: string; op: string; target: string; rule: string; status: string }) => ({
             id: x.id,
             agent: x.agent_id,
@@ -40,7 +37,7 @@ export default function ApprovalPanel({ approvals: mockApprovals, onDecide, live
         setReady(true);
       } catch {
         if (!stop) {
-          setItems(mockApprovals);
+          setFetched(mockApprovals);
           setReady(true);
         }
       }
@@ -51,8 +48,8 @@ export default function ApprovalPanel({ approvals: mockApprovals, onDecide, live
   }, [live, mockApprovals]);
 
   const decide = async (id: number, status: "ok" | "no") => {
-    setItems((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
     if (live) {
+      setFetched((prev) => (prev ?? []).map((a) => (a.id === id ? { ...a, status } : a)));
       try {
         await fetch(`${API_BASE}/api/approvals/${id}/decide?status=${status === "ok" ? "allow" : "deny"}`, {
           method: "POST",

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, useState } from "react";
 import { getAgents } from "@/lib/api";
 
 interface AppState {
@@ -13,18 +13,22 @@ interface AppState {
 
 const Ctx = createContext<AppState | null>(null);
 
+function subscribeReduceMotion(cb: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getReduceMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const sysReduce = useSyncExternalStore(subscribeReduceMotion, getReduceMotion, () => false);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const reduceMotion = override ?? sysReduce;
   const [intensity, setIntensity] = useState(100);
   const [mode, setMode] = useState<"live" | "sim">("sim");
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduceMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", reduceMotion);
@@ -49,7 +53,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const toggleMotion = useCallback(() => setReduceMotion((v) => !v), []);
+  const toggleMotion = useCallback(
+    () => setOverride((v) => !(v ?? sysReduce)),
+    [sysReduce]
+  );
 
   return (
     <Ctx.Provider value={{ mode, reduceMotion, intensity, toggleMotion, setIntensity }}>

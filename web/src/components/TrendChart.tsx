@@ -6,17 +6,25 @@ const W = 760;
 const H = 170;
 const P = 26;
 
+function genTrendData(n: number): number[] {
+  const data: number[] = [];
+  let v = 34 + Math.random() * 8;
+  for (let i = 0; i < n; i++) {
+    v = Math.max(8, Math.min(92, v + (Math.random() * 9 - 4.2)));
+    data.push(v);
+  }
+  return data;
+}
+
+// 模块加载时生成一次随机趋势（render 保持纯函数）
+const TREND_DATA = genTrendData(40);
+
 export default function TrendChart() {
   const [draw, setDraw] = useState(false);
 
   const { line, area, lastX, lastY, grid } = useMemo(() => {
-    const n = 40;
-    const data: number[] = [];
-    let v = 34 + Math.random() * 8;
-    for (let i = 0; i < n; i++) {
-      v = Math.max(8, Math.min(92, v + (Math.random() * 9 - 4.2)));
-      data.push(v);
-    }
+    const n = TREND_DATA.length;
+    const data = TREND_DATA;
     const xs = (i: number) => P + (i * (W - 2 * P)) / (n - 1);
     const ys = (d: number) => H - P - (d / 100) * (H - 2 * P);
     let line = "";

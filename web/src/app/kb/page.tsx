@@ -49,8 +49,23 @@ export default function KbPage() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/kb/documents`);
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        if (cancelled) return;
+        setDocs(d.items ?? []);
+        setState("ok");
+      } catch {
+        if (!cancelled) setState("down");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const upload = async () => {
     if (!title.trim() || !text.trim()) return;

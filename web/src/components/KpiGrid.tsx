@@ -9,7 +9,6 @@ function CountUp({ value, reduce }: { value: number; reduce: boolean }) {
 
   useEffect(() => {
     if (reduce) {
-      setDisp(value);
       prev.current = value;
       return;
     }
@@ -34,7 +33,7 @@ function CountUp({ value, reduce }: { value: number; reduce: boolean }) {
     };
   }, [value, reduce]);
 
-  return <>{disp.toLocaleString()}</>;
+  return <>{reduce ? value.toLocaleString() : disp.toLocaleString()}</>;
 }
 
 function Spark({ data }: { data: number[] }) {
