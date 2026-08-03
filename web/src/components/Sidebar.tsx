@@ -23,7 +23,7 @@ export default function Sidebar() {
         </div>
         <div>
           <div className="text-[13px] font-semibold tracking-wide">Agent Runtime Guard</div>
-          <div className="mt-0.5 font-mono text-[10px] text-t3">SECURITY CONSOLE</div>
+          <div className="mt-0.5 font-mono text-[10px] text-t3">安全控制台</div>
         </div>
       </div>
       <nav className="flex flex-col gap-0.5">

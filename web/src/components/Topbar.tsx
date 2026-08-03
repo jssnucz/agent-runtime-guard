@@ -25,7 +25,7 @@ export default function Topbar({ p0Count }: Props) {
     <header className="flex items-center gap-4 border-b border-white/10 bg-[#0D1118]/85 px-5 py-3 backdrop-blur-xl">
       <div>
         <h1 className="text-[15px] font-semibold">Agent Runtime Guard</h1>
-        <div className="mt-0.5 font-mono text-[11px] text-t3">guard.console</div>
+        <div className="mt-0.5 font-mono text-[11px] text-t3">控制台</div>
       </div>
       <div className="ml-auto flex items-center gap-2.5">
         <span

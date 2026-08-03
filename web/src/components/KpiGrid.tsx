@@ -90,7 +90,7 @@ export default function KpiGrid({ riskScore, blockedCount, latency, sparks, redu
         className="kpi-in rounded-xl border border-white/10 bg-panel/90 p-4 transition-all hover:-translate-y-px hover:border-cyan/35"
         style={{ animationDelay: "140ms" }}
       >
-        <div className="text-[11.5px] text-t3">24h 拦截事件</div>
+        <div className="text-[11.5px] text-t3">24 小时拦截事件</div>
         <div className="mt-1.5 font-mono text-2xl font-bold tabular-nums">
           <span key={blockedCount} className="kpi-flash inline-block">
             <CountUp value={blockedCount} reduce={reduce} />

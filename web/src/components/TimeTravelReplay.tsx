@@ -169,14 +169,14 @@ export default function TimeTravelReplay() {
         </div>
         <div className="mt-3 break-all font-mono text-[12px] leading-relaxed text-t2">{cur.msg}</div>
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[11px] text-t3 sm:grid-cols-4">
-          <div>risk: <span className="text-t2">{cur.risk ?? 0}</span></div>
-          <div>owasp: <span className="text-t2">{cur.owasp ?? "-"}</span></div>
-          <div>taint: <span className="text-t2">{cur.taint ? "◆" : "-"}</span></div>
-          <div>trace: <span className="text-t2">{cur.trace_id ?? "-"}</span></div>
+          <div>风险: <span className="text-t2">{cur.risk ?? 0}</span></div>
+          <div>规则: <span className="text-t2">{cur.owasp ?? "-"}</span></div>
+          <div>污染: <span className="text-t2">{cur.taint ? "◆" : "-"}</span></div>
+          <div>追踪: <span className="text-t2">{cur.trace_id ?? "-"}</span></div>
         </div>
         {(cur.cwd || cur.session_id) && (
           <div className="mt-2 font-mono text-[11px] text-t3">
-            cwd: <span className="text-t2">{cur.cwd ?? "-"}</span> · session: <span className="text-t2">{cur.session_id ?? "-"}</span>
+            项目: <span className="text-t2">{cur.cwd ?? "-"}</span> · 会话: <span className="text-t2">{cur.session_id ?? "-"}</span>
           </div>
         )}
       </div>

@@ -11,7 +11,7 @@ export function nowTs(): string {
 }
 
 export const SEV_LABEL: Record<Severity, string> = {
-  info: "INFO",
+  info: "信息",
   warn: "警告",
   crit: "严重",
 };
