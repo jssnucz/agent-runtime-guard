@@ -7,8 +7,8 @@ out/
 # Python
 __pycache__/
 *.pyc
-.venv/
-venv/
+.venv*/
+venv*/
 
 # Runtime data
 guard_events.db

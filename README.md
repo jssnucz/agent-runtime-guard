@@ -86,11 +86,11 @@ docker compose up --build
 # 接入真实模型：编辑 docker-compose.yml 中 backend 环境变量（UPSTREAM_*/AI_*）
 ```
 
-### 后端（骨架）
+### 后端（骨架，Python 3.13）
 
 ```bash
 cd backend
-python -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
