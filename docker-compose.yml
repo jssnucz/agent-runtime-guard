@@ -1,0 +1,10 @@
+# 占位编排：web/backend 的 Dockerfile 与真实服务配置在各自模块就绪后完善
+services:
+  web:
+    build: ./web
+    ports:
+      - "3000:3000"
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"

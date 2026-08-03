@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+const W = 760;
+const H = 170;
+const P = 26;
+
+export default function TrendChart() {
+  const [draw, setDraw] = useState(false);
+
+  const { line, area, lastX, lastY, grid } = useMemo(() => {
+    const n = 40;
+    const data: number[] = [];
+    let v = 34 + Math.random() * 8;
+    for (let i = 0; i < n; i++) {
+      v = Math.max(8, Math.min(92, v + (Math.random() * 9 - 4.2)));
+      data.push(v);
+    }
+    const xs = (i: number) => P + (i * (W - 2 * P)) / (n - 1);
+    const ys = (d: number) => H - P - (d / 100) * (H - 2 * P);
+    let line = "";
+    data.forEach((d, i) => {
+      line += (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(d).toFixed(1) + " ";
+    });
+    const area =
+      line +
+      "L" +
+      xs(n - 1).toFixed(1) +
+      " " +
+      (H - P) +
+      " L" +
+      xs(0).toFixed(1) +
+      " " +
+      (H - P) +
+      " Z";
+    const grid = [10, 35, 65, 90].map((d) => {
+      const y = H - P - (d / 100) * (H - 2 * P);
+      return { y, label: d };
+    });
+    return { line, area, lastX: xs(n - 1), lastY: ys(data[n - 1]), grid };
+  }, []);
+
+  useEffect(() => {
+    const t = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setDraw(true))
+    );
+    return () => cancelAnimationFrame(t);
+  }, []);
+
+  return (
+    <div className="px-4 pb-2.5 pt-3.5">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
+        <defs>
+          <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#22D3EE" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#22D3EE" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {grid.map((g) => (
+          <g key={g.label}>
+            <line x1={P} y1={g.y} x2={W - P} y2={g.y} stroke="rgba(148,163,184,.08)" />
+            <text x={4} y={g.y + 3} className="fill-t3 font-mono text-[9.5px]">
+              {g.label}
+            </text>
+          </g>
+        ))}
+        <path d={area} fill="url(#trendGrad)" className={`trend-area ${draw ? "show" : ""}`} />
+        <path d={line} pathLength={1} className={`trend-line ${draw ? "draw" : ""}`} />
+        <circle
+          cx={lastX.toFixed(1)}
+          cy={lastY.toFixed(1)}
+          r={3.5}
+          className="dot-pulse fill-cyan"
+        />
+      </svg>
+    </div>
+  );
+}

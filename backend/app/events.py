@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import os
+import sqlite3
+import threading
+import time
+from typing import List
+
+_BASE = os.path.dirname(os.path.abspath(__file__))
+DB = os.getenv("GUARD_DB", os.path.join(_BASE, "..", "guard_events.db"))
+_lock = threading.Lock()
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sev TEXT,
+  who TEXT,
+  action TEXT,
+  msg TEXT,
+  agent_id TEXT,
+  trace_id TEXT,
+  owasp TEXT,
+  taint INTEGER DEFAULT 0,
+  risk INTEGER DEFAULT 0,
+  cost REAL DEFAULT 0,
+  latency_ms INTEGER DEFAULT 0,
+  ts TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_id ON events(id);
+"""
+
+
+def _connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript(_SCHEMA)
+    return conn
+
+
+def _ts() -> str:
+    t = time.localtime()
+    return f"{t.tm_hour:02d}:{t.tm_min:02d}:{t.tm_sec:02d}"
+
+
+def add(
+    *,
+    sev: str,
+    who: str,
+    action: str,
+    msg: str,
+    agent_id: str,
+    trace_id: str,
+    owasp: str = None,
+    taint: bool = False,
+    risk: int = 0,
+    cost: float = 0.0,
+    latency_ms: int = 0,
+) -> None:
+    with _lock:
+        conn = _connect()
+        try:
+            conn.execute(
+                "INSERT INTO events (sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,ts) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    sev,
+                    who,
+                    action,
+                    msg,
+                    agent_id,
+                    trace_id,
+                    owasp,
+                    1 if taint else 0,
+                    risk,
+                    cost,
+                    latency_ms,
+                    _ts(),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def list_events(limit: int = 50) -> List[dict]:
+    with _lock:
+        conn = _connect()
+        try:
+            rows = conn.execute(
+                "SELECT id,sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,ts "
+                "FROM events ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "sev": r[1],
+                    "who": r[2],
+                    "action": r[3],
+                    "msg": r[4],
+                    "agent_id": r[5],
+                    "trace_id": r[6],
+                    "owasp": r[7],
+                    "taint": bool(r[8]),
+                    "risk": r[9],
+                    "cost": r[10],
+                    "latency_ms": r[11],
+                    "ts": r[12],
+                }
+                for r in rows
+            ]
+        finally:
+            conn.close()

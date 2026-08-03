@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from typing import Tuple
+
+from . import policy
+
+
+def get_allow_tools():
+    return list(policy.get_policy().get("allow_tools") or [])
+
+
+def get_sensitive_paths():
+    return list(policy.get_policy().get("sensitive_paths") or [])
+
+
+def check_tool(name: str) -> bool:
+    return name in get_allow_tools()
+
+
+def hits_sensitive(text: str) -> Tuple[bool, str]:
+    for s in get_sensitive_paths():
+        if s in text:
+            return True, s
+    return False, ""

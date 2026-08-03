@@ -1,0 +1,105 @@
+# Agent Runtime Guard
+
+可监控任意 Agent 的运行安全平台：三层无侵入接入面（LLM 网关 / MCP 网关 / Hook 适配器）+ 检测-告警-处置闭环，专注**信息泄露**与**权限越界**。
+
+> 完整方案见 [PROJECT_PLAN.md](./PROJECT_PLAN.md)。
+
+## 目录结构
+
+```
+.
+├── web/                      # 前端控制台（Next.js 16 + TS + Tailwind v4）
+│   └── src/
+│       ├── app/              # 路由（/ 总览 /events /agents /policy /replay /settings）
+│       ├── components/       # 控制台组件（Shell/Topbar/Kpi/趋势图/拓扑/告警/回放…）
+│       └── lib/              # 类型、模拟数据源、全局 AppContext
+├── backend/                  # 后端 API（FastAPI，骨架）
+│   └── app/main.py
+├── console-preview.html      # 单文件交互原型（设计验证用）
+├── docker-compose.yml        # 占位编排
+└── PROJECT_PLAN.md           # 项目方案书（Why/What/How/设计规范/里程碑）
+```
+
+## 本地运行
+
+### 前端
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000
+```
+
+### 后端（骨架）
+
+```bash
+cd backend
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+### API 速览（W1 已实现）
+
+演示用虚拟 Key：
+
+| Agent | Key |
+|---|---|
+| 交易Agent | `grk-a1-demo` |
+| 客服Agent | `grk-a2-demo` |
+| 数据Agent | `grk-a3-demo` |
+
+任意 OpenAI 兼容客户端把 `base_url` 指向 `http://localhost:8000/v1`、用虚拟 key 认证，即可接入监控：
+
+```bash
+curl http://127.0.0.1:8000/health
+curl -X POST http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer grk-a3-demo" -H "Content-Type: application/json" \
+  -d '{"model":"mock","messages":[{"role":"user","content":"hi"}]}'
+```
+
+默认 `MOCK_LLM=1`（无需真实 key 体验全链路）。接入真实模型：
+`UPSTREAM_BASE=https://api.openai.com/v1 UPSTREAM_KEY=sk-xxx UPSTREAM_MODEL=gpt-4o-mini MOCK_LLM=0`
+
+已实现接口：`POST /v1/chat/completions`（网关转发/拦截）、`GET /api/events`（事件流）、`GET /api/agents`、`POST /api/agents/{id}/pause|resume`（Kill Switch，跨进程实时生效）、`POST /api/incident/demo`（演示事故）、`GET /api/mcp/policy`、`POST /api/policy/sandbox`（策略回放预览）+ `GET /api/policy/sandbox/current`、`GET /api/policy` + `POST /api/policy/apply`（共享策略实时下发）。
+
+**W5 已完成**：策略存共享 `policy` 表（SQLite），控制台"应用策略"后，LLM 网关（风险阈值）与 MCP relay（白名单/敏感路径）**运行时实时生效**、跨重启持久；空表回退环境默认。
+
+**W6 已完成**：侧栏路由化（/ 总览、/events、/agents、/policy、/replay 时间旅行回放、/settings）；全局状态收敛到 AppContext；回放页支持时间轴拖拽/播放/步进与事件详情。
+
+**W3/W4 已完成**：控制台拓扑图由真实工具调用事件驱动（放行绿闪/拦截红闪/最近调用标签）；策略沙箱可在历史事件上回放候选策略预览影响；`backend/scripts/demo_agent.py` 生成演示流量。
+
+
+### MCP 透明网关（W2 已实现）
+
+把 Agent 的 MCP server 地址指向本网关，即可透明采集/管控工具调用（协议级透传，上游 server 零改动）：
+
+```powershell
+cd backend
+$env:GUARD_AGENT_ID = "a3"                            # 关联 Agent 身份
+$env:GUARD_UPSTREAM = "python -m app.demo_mcp_server" # 上游真实 MCP server
+python -m app.mcp_gateway                             # stdio relay
+```
+
+策略（在 `tools/call` 上执行）：
+- 工具白名单：`GUARD_ALLOW_TOOLS=read_file,send_message`（默认不含 `shell_exec`，调用即拦截）
+- 敏感路径：`finance` / `薪资` / `.env` / `/var/secrets` 等（命中即拦截，`OWASP-MCP-04`）
+- 密钥/PII 参数：命中即拦截（`OWASP-MCP-04`），低风险命中放行但打 `taint` 标记
+- Kill Switch：`GUARD_PAUSED=1` 启动即拒绝所有工具调用
+
+内置 demo server 含 3 个工具（`read_file` / `shell_exec` / `send_message`），自测：
+
+```bash
+cd backend
+python tests\test_mcp_gateway.py   # 7/7：透传/白名单/敏感路径/密钥/暂停
+```
+
+> 状态同步：控制台"暂停/恢复"写入共享 `agent_state` 表，LLM 网关（每次请求）与 MCP relay（每次 tools/call）实时读取，一个按钮全停；状态跨重启持久。状态读取失败 fail-open（放行 + warn 事件）。
+
+## 设计规范
+
+- 深色安全运维台风格（Dark Security Console）
+- 动效三原则：Skeleton 先行（图表渲染 <500ms）、动效并行不阻塞数据、动效即状态
+- `prefers-reduced-motion` 全量降级；设置内提供"降低动效"开关
+- 无障碍：告警流 `aria-live`、对比度 WCAG AA
