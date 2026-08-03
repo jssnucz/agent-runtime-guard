@@ -1,8 +1,53 @@
 # Agent Runtime Guard
 
+![CI](https://github.com/jssnucz/agent-runtime-guard/actions/workflows/ci.yml/badge.svg)
+
 可监控任意 Agent 的运行安全平台：三层无侵入接入面（LLM 网关 / MCP 网关 / Hook 适配器）+ 检测-告警-处置闭环，专注**信息泄露**与**权限越界**。
 
 > 完整方案见 [PROJECT_PLAN.md](./PROJECT_PLAN.md)。
+
+## 架构总览
+
+```mermaid
+flowchart TB
+    subgraph A["任意 Agent（改配置不改代码）"]
+        A1["Claude Code / Codex"]
+        A2["自研 Agent"]
+        A3["低代码平台"]
+    end
+    subgraph G["三层无侵入接入面"]
+        G1["LLM 流量网关<br/>虚拟 key / 转发 / 风险检测"]
+        G2["MCP 工具网关<br/>透传 / 白名单 / 敏感拦截"]
+        G3["Hook 适配器"]
+    end
+    subgraph S["共享状态 · SQLite"]
+        S1["统一事件流"]
+        S2["agent_state 暂停"]
+        S3["policy 策略"]
+    end
+    subgraph C["安全闭环"]
+        C1["检测引擎<br/>规则 / 污点 / 复核"]
+        C2["处置：阻断 / 审批 / 降级"]
+        C3["策略沙箱"]
+    end
+    subgraph W["控制台"]
+        W1["总览 / 拓扑实时化"]
+        W2["策略 / 时间旅行回放"]
+    end
+    A1 & A2 & A3 --> G1 & G2 & G3
+    G1 --> S1
+    G2 --> S1
+    G1 --> C1
+    G2 --> C1
+    C1 --> C2
+    C2 --> S2
+    C3 --> S3
+    S1 --> W1
+    S2 --> W1
+    S3 --> W2
+    W1 --> S2
+    W2 --> C3
+```
 
 ## 目录结构
 
