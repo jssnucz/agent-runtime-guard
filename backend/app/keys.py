@@ -18,6 +18,7 @@ AGENTS: List[Agent] = [
     Agent("a1", "交易Agent", "支付/订单处理 · LLM 网关接入", "grk-a1-demo"),
     Agent("a2", "客服Agent", "知识库问答 · MCP 网关接入", "grk-a2-demo"),
     Agent("a3", "数据Agent", "ETL 分析 · SDK 接入", "grk-a3-demo"),
+    Agent("cc1", "Claude Code", "IDE 会话 · Hook 接入", "grk-cc-demo"),
 ]
 
 

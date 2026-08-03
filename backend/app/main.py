@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import uuid
-from typing import List
+from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, events, gateway, keys, mcp_policy, policy, policy_sandbox
+from . import cc_policy, config, events, gateway, keys, mcp_policy, policy, policy_sandbox
 
 app = FastAPI(title="Agent Runtime Guard API", version="0.4.0")
 
@@ -123,3 +123,41 @@ def get_policy_ep() -> dict:
 def apply_policy(req: SandboxRequest) -> dict:
     policy.set_policy(req.allow_tools, req.sensitive_paths, req.risk_threshold)
     return policy.get_policy()
+
+
+class PreToolRequest(BaseModel):
+    tool_name: str
+    tool_input: dict = {}
+    agent_id: str = "cc1"
+
+
+@app.post("/api/hooks/claude/pre-tool")
+def claude_pre_tool(req: PreToolRequest) -> dict:
+    return cc_policy.decide_pre_tool(req.tool_name, req.tool_input, req.agent_id)
+
+
+class IngestEvent(BaseModel):
+    sev: str = "info"
+    who: str
+    action: str
+    msg: str
+    agent_id: str = "cc1"
+    owasp: Optional[str] = None
+    taint: bool = False
+    risk: int = 0
+
+
+@app.post("/api/events/ingest")
+def ingest_event(req: IngestEvent) -> dict:
+    events.add(
+        sev=req.sev,
+        who=req.who,
+        action=req.action,
+        msg=req.msg,
+        agent_id=req.agent_id,
+        trace_id=uuid.uuid4().hex[:12],
+        owasp=req.owasp,
+        taint=req.taint,
+        risk=req.risk,
+    )
+    return {"ok": True}
