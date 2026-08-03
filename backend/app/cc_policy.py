@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
+from typing import Optional
 
 from . import detect, events, policy, state
 
@@ -17,7 +19,13 @@ def _summary(text: str, n: int = 90) -> str:
     return text if len(text) <= n else text[:n] + "…"
 
 
-def decide_pre_tool(tool_name: str, tool_input: dict, agent_id: str = "cc1") -> dict:
+def decide_pre_tool(
+    tool_name: str,
+    tool_input: dict,
+    agent_id: str = "cc1",
+    cwd: Optional[str] = None,
+    session_id: Optional[str] = None,
+) -> dict:
     serialized = json.dumps(tool_input or {}, ensure_ascii=False)
     risk, owasp, _ = detect.risk_on_prompt(serialized)
     reason = ""
@@ -47,7 +55,33 @@ def decide_pre_tool(tool_name: str, tool_input: dict, agent_id: str = "cc1") -> 
         owasp=owasp,
         taint=risk > 0,
         risk=risk,
+        cwd=cwd,
+        session_id=session_id,
     )
     if blocked:
         return {"decision": "block", "reason": reason}
     return {"decision": "allow", "reason": reason}
+
+
+def record_prompt(
+    prompt: str,
+    agent_id: str = "cc1",
+    cwd: Optional[str] = None,
+    session_id: Optional[str] = None,
+) -> None:
+    full = os.environ.get("GUARD_CC_STORE_FULL") == "1"
+    shown = prompt if full else prompt[:200]
+    risk, owasp, _ = detect.risk_on_prompt(prompt)
+    events.add(
+        sev="warn" if risk > 0 else "info",
+        who="Claude Code",
+        action="用户输入",
+        msg=_summary(shown, 240),
+        agent_id=agent_id,
+        trace_id=uuid.uuid4().hex[:12],
+        owasp=owasp,
+        taint=risk > 0,
+        risk=risk,
+        cwd=cwd,
+        session_id=session_id,
+    )

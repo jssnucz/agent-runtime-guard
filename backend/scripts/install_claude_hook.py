@@ -32,7 +32,7 @@ def main() -> int:
 
     if args.uninstall:
         removed = []
-        for ev in ("SessionStart", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"):
+        for ev in ("SessionStart", "PreToolUse", "PostToolUse", "Stop", "SessionEnd", "UserPromptSubmit"):
             entries = hooks.get(ev) or []
             kept = [e for e in entries if cmd not in json.dumps(e, ensure_ascii=False)]
             if len(kept) != len(entries):
@@ -52,6 +52,7 @@ def main() -> int:
         "PostToolUse": [{"hooks": [{"type": "command", "command": cmd}]}],
         "Stop": [{"hooks": [{"type": "command", "command": cmd}]}],
         "SessionEnd": [{"hooks": [{"type": "command", "command": cmd}]}],
+        "UserPromptSubmit": [{"hooks": [{"type": "command", "command": cmd}]}],
     }
     for ev, e in entries.items():
         hooks[ev] = e

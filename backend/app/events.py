@@ -4,7 +4,7 @@ import os
 import sqlite3
 import threading
 import time
-from typing import List
+from typing import List, Optional
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.getenv("GUARD_DB", os.path.join(_BASE, "..", "guard_events.db"))
@@ -24,16 +24,27 @@ CREATE TABLE IF NOT EXISTS events (
   risk INTEGER DEFAULT 0,
   cost REAL DEFAULT 0,
   latency_ms INTEGER DEFAULT 0,
+  cwd TEXT,
+  session_id TEXT,
   ts TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_events_id ON events(id);
 """
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(events)").fetchall()}
+    if "cwd" not in cols:
+        conn.execute("ALTER TABLE events ADD COLUMN cwd TEXT")
+    if "session_id" not in cols:
+        conn.execute("ALTER TABLE events ADD COLUMN session_id TEXT")
+
+
 def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB, check_same_thread=False)
+    conn = sqlite3.connect(DB, timeout=1.0, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(_SCHEMA)
+    _migrate(conn)
     return conn
 
 
@@ -50,18 +61,21 @@ def add(
     msg: str,
     agent_id: str,
     trace_id: str,
-    owasp: str = None,
+    owasp: Optional[str] = None,
     taint: bool = False,
     risk: int = 0,
     cost: float = 0.0,
     latency_ms: int = 0,
+    cwd: Optional[str] = None,
+    session_id: Optional[str] = None,
 ) -> None:
     with _lock:
         conn = _connect()
         try:
             conn.execute(
-                "INSERT INTO events (sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,ts) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO events "
+                "(sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,cwd,session_id,ts) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     sev,
                     who,
@@ -74,6 +88,8 @@ def add(
                     risk,
                     cost,
                     latency_ms,
+                    cwd,
+                    session_id,
                     _ts(),
                 ),
             )
@@ -87,7 +103,7 @@ def list_events(limit: int = 50) -> List[dict]:
         conn = _connect()
         try:
             rows = conn.execute(
-                "SELECT id,sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,ts "
+                "SELECT id,sev,who,action,msg,agent_id,trace_id,owasp,taint,risk,cost,latency_ms,cwd,session_id,ts "
                 "FROM events ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
@@ -105,7 +121,9 @@ def list_events(limit: int = 50) -> List[dict]:
                     "risk": r[9],
                     "cost": r[10],
                     "latency_ms": r[11],
-                    "ts": r[12],
+                    "cwd": r[12],
+                    "session_id": r[13],
+                    "ts": r[14],
                 }
                 for r in rows
             ]

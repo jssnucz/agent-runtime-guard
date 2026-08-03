@@ -32,3 +32,5 @@ Thumbs.db
 
 # Logs
 *.log
+next-dev.out.log
+next-dev.err.log

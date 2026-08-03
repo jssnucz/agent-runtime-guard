@@ -32,6 +32,8 @@ export async function getEvents(): Promise<EventItem[]> {
     taint: Boolean(e.taint),
     risk: e.risk !== undefined ? Number(e.risk) : undefined,
     trace_id: e.trace_id ? String(e.trace_id) : undefined,
+    cwd: e.cwd ? String(e.cwd) : undefined,
+    session_id: e.session_id ? String(e.session_id) : undefined,
   }));
 }
 

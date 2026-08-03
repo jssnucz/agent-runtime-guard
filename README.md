@@ -161,6 +161,8 @@ echo '{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_pat
 # -> {"decision": "block", "reason": "tool input touches sensitive path: finance"}
 ```
 
+升级说明（v0.5）：hook 现捕获 **UserPromptSubmit**——用户提问以"用户输入"事件入库（默认**脱敏摘要 200 字符**，`GUARD_CC_STORE_FULL=1` 存全文）；所有 CC 事件带 **cwd（项目路径）与 session_id**，控制台事件流/时间旅行回放可查看"哪个项目、问了什么、做了什么"。
+
 ## 设计规范
 
 - 深色安全运维台风格（Dark Security Console）

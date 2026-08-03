@@ -11,6 +11,8 @@ export interface EventItem {
   taint?: boolean;
   risk?: number;
   trace_id?: string;
+  cwd?: string;
+  session_id?: string;
 }
 
 export interface AgentInfo {

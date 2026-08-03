@@ -174,6 +174,11 @@ export default function TimeTravelReplay() {
           <div>taint: <span className="text-t2">{cur.taint ? "◆" : "-"}</span></div>
           <div>trace: <span className="text-t2">{cur.trace_id ?? "-"}</span></div>
         </div>
+        {(cur.cwd || cur.session_id) && (
+          <div className="mt-2 font-mono text-[11px] text-t3">
+            cwd: <span className="text-t2">{cur.cwd ?? "-"}</span> · session: <span className="text-t2">{cur.session_id ?? "-"}</span>
+          </div>
+        )}
       </div>
     </div>
   );

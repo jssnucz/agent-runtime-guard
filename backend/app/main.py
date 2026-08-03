@@ -145,6 +145,8 @@ class IngestEvent(BaseModel):
     owasp: Optional[str] = None
     taint: bool = False
     risk: int = 0
+    cwd: Optional[str] = None
+    session_id: Optional[str] = None
 
 
 @app.post("/api/events/ingest")
@@ -159,5 +161,7 @@ def ingest_event(req: IngestEvent) -> dict:
         owasp=req.owasp,
         taint=req.taint,
         risk=req.risk,
+        cwd=req.cwd,
+        session_id=req.session_id,
     )
     return {"ok": True}
