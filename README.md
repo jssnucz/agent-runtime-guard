@@ -58,6 +58,7 @@ flowchart TB
 │       ├── app/              # 路由（/ 总览 /events /agents /policy /replay /settings）
 │       ├── components/       # 控制台组件（Shell/Topbar/Kpi/趋势图/拓扑/告警/回放…）
 │       └── lib/              # 类型、模拟数据源、全局 AppContext
+├── obsidian/                 # W8 Obsidian 知识库（威胁模型/防御框架/标准/实战，可 ingest 入 RAG）
 ├── backend/                  # 后端 API（FastAPI，骨架）
 │   └── app/main.py
 ├── console-preview.html      # 单文件交互原型（设计验证用）
@@ -114,6 +115,8 @@ curl -X POST http://127.0.0.1:8000/v1/chat/completions \
 **W6 已完成**：侧栏路由化（/ 总览、/events、/agents、/policy、/replay 时间旅行回放、/settings）；全局状态收敛到 AppContext；回放页支持时间轴拖拽/播放/步进与事件详情。
 
 **W7 已完成（AI 增强层）**：接入大模型（OpenAI 兼容，`AI_BASE_URL/AI_API_KEY`，无 key 自动 Mock 兜底）；知识库 RAG（`/kb` 页，文档分块向量化 + 检索，带可信/未知/高风险来源分级，内容可随时补充入库）；行为基线异常检测（`/api/analytics/run` 产出"异常行为"事件）；HITL 审批后端化（`/api/approvals*`，控制台真实数据闭环）；`GUARD_AI_SEMANTIC=1` 启用 LLM 提示注入语义研判。
+
+**W8 已完成（Obsidian 知识库 + RAG 打通）**：新增 `obsidian/` 知识库——13 篇笔记覆盖 OWASP LLM Top 10 2025 / Agentic Top 10 2026 / MCP Top 10、五层纵深防御、提示注入防御（Spotlighting / CaMeL）、Agent 身份与最小权限（OAuth 2.1 + PKCE / RFC 8693 委托链 / ReBAC）、行为基线、监管框架（EU AI Act / NIST AI RMF / ISO 42001 / NCSC·CISA）与攻防实战。每篇 frontmatter 带 `trust` 来源分级；用 Obsidian 打开 `obsidian/` 即成为 vault，可用 `python scripts\ingest_obsidian.py`（支持 `--trust-min` / `--clear`，幂等）批量灌入项目 RAG，检索结果带可信度供安全决策参考。
 
 **W3/W4 已完成**：控制台拓扑图由真实工具调用事件驱动（放行绿闪/拦截红闪/最近调用标签）；策略沙箱可在历史事件上回放候选策略预览影响；`backend/scripts/demo_agent.py` 生成演示流量。
 
