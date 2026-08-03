@@ -8,6 +8,7 @@ const NAV = [
   { href: "/events", icon: "≋", label: "实时事件" },
   { href: "/agents", icon: "◉", label: "Agent 列表" },
   { href: "/policy", icon: "⌁", label: "策略与规则" },
+  { href: "/kb", icon: "▤", label: "知识库" },
   { href: "/replay", icon: "↺", label: "时间旅行回放" },
   { href: "/settings", icon: "⚙", label: "设置" },
 ];

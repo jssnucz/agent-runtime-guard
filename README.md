@@ -113,6 +113,8 @@ curl -X POST http://127.0.0.1:8000/v1/chat/completions \
 
 **W6 已完成**：侧栏路由化（/ 总览、/events、/agents、/policy、/replay 时间旅行回放、/settings）；全局状态收敛到 AppContext；回放页支持时间轴拖拽/播放/步进与事件详情。
 
+**W7 已完成（AI 增强层）**：接入大模型（OpenAI 兼容，`AI_BASE_URL/AI_API_KEY`，无 key 自动 Mock 兜底）；知识库 RAG（`/kb` 页，文档分块向量化 + 检索，带可信/未知/高风险来源分级，内容可随时补充入库）；行为基线异常检测（`/api/analytics/run` 产出"异常行为"事件）；HITL 审批后端化（`/api/approvals*`，控制台真实数据闭环）；`GUARD_AI_SEMANTIC=1` 启用 LLM 提示注入语义研判。
+
 **W3/W4 已完成**：控制台拓扑图由真实工具调用事件驱动（放行绿闪/拦截红闪/最近调用标签）；策略沙箱可在历史事件上回放候选策略预览影响；`backend/scripts/demo_agent.py` 生成演示流量。
 
 

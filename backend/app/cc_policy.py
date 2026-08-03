@@ -5,7 +5,7 @@ import os
 import uuid
 from typing import Optional
 
-from . import detect, events, policy, state
+from . import detect, events, llm, policy, state
 
 
 def _redact(text: str) -> str:
@@ -42,6 +42,12 @@ def decide_pre_tool(
                 break
         if not reason and risk >= cur["risk_threshold"]:
             reason = f"tool input risk {risk} >= threshold {cur['risk_threshold']}"
+        if not reason and os.getenv("GUARD_AI_SEMANTIC") == "1" and 10 <= risk < 60:
+            verdict = llm.classify_prompt(serialized)
+            if verdict.get("verdict") in ("suspicious", "malicious"):
+                risk = max(risk, min(90, int(verdict.get("score", 0))))
+                if risk >= cur["risk_threshold"]:
+                    reason = f"AI 语义研判: {verdict.get('reason', '')}"
 
     blocked = bool(reason)
     sev = "crit" if (blocked or risk >= 70) else ("warn" if risk > 0 else "info")

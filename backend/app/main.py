@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import cc_policy, config, events, gateway, keys, mcp_policy, policy, policy_sandbox
+from . import approvals, baseline, cc_policy, config, events, gateway, kb, keys, mcp_policy, policy, policy_sandbox
 
 app = FastAPI(title="Agent Runtime Guard API", version="0.4.0")
 
@@ -117,6 +117,72 @@ def sandbox_current() -> dict:
 @app.get("/api/policy")
 def get_policy_ep() -> dict:
     return policy.get_policy()
+
+
+class KbIngest(BaseModel):
+    title: str
+    source: str = ""
+    trust: str = "unknown"
+    text: str
+
+
+@app.post("/api/kb/documents")
+def kb_ingest(req: KbIngest) -> dict:
+    doc_id = kb.ingest(req.title, req.source, req.trust, req.text)
+    return {"ok": True, "doc_id": doc_id}
+
+
+@app.get("/api/kb/documents")
+def kb_list() -> dict:
+    return {"items": kb.list_docs()}
+
+
+class KbSearch(BaseModel):
+    query: str
+    k: int = 5
+    min_trust: Optional[str] = None
+
+
+@app.post("/api/kb/search")
+def kb_search(req: KbSearch) -> dict:
+    return {"items": kb.search(req.query, req.k, req.min_trust)}
+
+
+@app.post("/api/analytics/run")
+def analytics_run() -> dict:
+    return baseline.run_analyzer()
+
+
+@app.get("/api/analytics/status")
+def analytics_status() -> dict:
+    return {"enabled": True}
+
+
+class ApprovalCreate(BaseModel):
+    agent_id: str
+    op: str
+    target: str = ""
+    rule: str = ""
+
+
+@app.get("/api/approvals")
+def approvals_list(status: Optional[str] = None) -> dict:
+    return {"items": approvals.list_approvals(status)}
+
+
+@app.post("/api/approvals")
+def approvals_create(req: ApprovalCreate) -> dict:
+    aid = approvals.create(req.agent_id, req.op, req.target, req.rule)
+    return {"ok": True, "id": aid}
+
+
+@app.post("/api/approvals/{approval_id}/decide")
+def approvals_decide(approval_id: int, status: Optional[str] = None) -> dict:
+    if not status:
+        raise HTTPException(400, "status required (allow|deny)")
+    if not approvals.decide(approval_id, status):
+        raise HTTPException(404, "not found or already decided")
+    return {"ok": True, "id": approval_id, "status": status}
 
 
 @app.post("/api/policy/apply")

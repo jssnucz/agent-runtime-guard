@@ -28,6 +28,10 @@ jobs:
           python tests/test_mcp_gateway.py
           python tests/test_policy_sandbox.py
           python tests/test_cc_hook.py
+          python tests/test_llm.py
+          python tests/test_kb.py
+          python tests/test_baseline.py
+          python tests/test_approvals.py
 
   frontend:
     name: Frontend build (Next.js)

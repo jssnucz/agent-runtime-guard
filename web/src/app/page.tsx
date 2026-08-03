@@ -213,7 +213,7 @@ export default function OverviewPage() {
             <AlertPanel alerts={alerts} onAck={ackAlert} />
           </Panel>
           <Panel title="待审批操作" tag="HITL">
-            <ApprovalPanel approvals={approvals} onDecide={decide} />
+            <ApprovalPanel approvals={approvals} onDecide={decide} live={live === true} />
           </Panel>
         </div>
       </section>
