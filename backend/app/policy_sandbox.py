@@ -14,12 +14,15 @@ def replay(
     allow_tools: List[str],
     sensitive_paths: List[str],
     risk_threshold: int,
+    sanitize_paths: List[str] = None,
 ) -> dict:
     allow = set(allow_tools)
     paths = [p for p in sensitive_paths if p]
+    s_paths = [p for p in (sanitize_paths or []) if p]
     total = 0
     would_block = 0
     would_alert = 0
+    would_sanitize = 0
     per_agent: Dict[str, dict] = {}
     examples: List[str] = []
 
@@ -45,6 +48,8 @@ def replay(
             would_block += 1
             if len(examples) < 5:
                 examples.append(f"{tool or '-'} :: {reason} [{ev.get('who')}]")
+        elif any(s in msg for s in s_paths):
+            would_sanitize += 1
         if sev in ("warn", "crit") or risk > 0:
             would_alert += 1
 
@@ -58,6 +63,7 @@ def replay(
         "total": total,
         "would_block": would_block,
         "would_alert": would_alert,
+        "would_sanitize": would_sanitize,
         "per_agent": per_agent,
         "examples": examples,
     }

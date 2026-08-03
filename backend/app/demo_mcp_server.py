@@ -52,7 +52,15 @@ def _handle(msg: dict) -> None:
         name = params.get("name")
         args = params.get("arguments") or {}
         if name == "read_file":
-            text = f"file content of {args.get('path')}"
+            path = args.get("path") or ""
+            # 模拟"命中脱敏路径"的文件含敏感内容，便于演示网关智能降级
+            if any(s in path for s in ("config.json", "credentials", "customer", "report")):
+                text = (
+                    f"file content of {path}\n"
+                    "手机: 13800138000\n邮箱: alice@example.com\nkey=sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+                )
+            else:
+                text = f"file content of {path}"
         elif name == "shell_exec":
             text = f"executed: {args.get('cmd')}"
         elif name == "send_message":

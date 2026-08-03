@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import approvals, baseline, cc_policy, config, events, gateway, kb, keys, mcp_policy, policy, policy_sandbox
+from . import approvals, baseline, cc_policy, config, events, gateway, kb, keys, mcp_policy, memory, policy, policy_sandbox
 
 app = FastAPI(title="Agent Runtime Guard API", version="0.4.0")
 
@@ -97,6 +97,7 @@ def mcp_policy_ep() -> dict:
 class SandboxRequest(BaseModel):
     allow_tools: List[str]
     sensitive_paths: List[str]
+    sanitize_paths: Optional[List[str]] = None
     risk_threshold: int = 60
 
 
@@ -104,14 +105,18 @@ class SandboxRequest(BaseModel):
 def run_sandbox(req: SandboxRequest) -> dict:
     evs = events.list_events(1000)
     return policy_sandbox.replay(
-        evs, req.allow_tools, req.sensitive_paths, req.risk_threshold
+        evs, req.allow_tools, req.sensitive_paths, req.risk_threshold, req.sanitize_paths
     )
 
 
 @app.get("/api/policy/sandbox/current")
 def sandbox_current() -> dict:
     cur = policy.get_policy()
-    return {"allow_tools": sorted(cur["allow_tools"]), "sensitive_paths": cur["sensitive_paths"]}
+    return {
+        "allow_tools": sorted(cur["allow_tools"]),
+        "sensitive_paths": cur["sensitive_paths"],
+        "sanitize_paths": cur.get("sanitize_paths") or [],
+    }
 
 
 @app.get("/api/policy")
@@ -187,7 +192,7 @@ def approvals_decide(approval_id: int, status: Optional[str] = None) -> dict:
 
 @app.post("/api/policy/apply")
 def apply_policy(req: SandboxRequest) -> dict:
-    policy.set_policy(req.allow_tools, req.sensitive_paths, req.risk_threshold)
+    policy.set_policy(req.allow_tools, req.sensitive_paths, req.risk_threshold, req.sanitize_paths)
     return policy.get_policy()
 
 
@@ -231,3 +236,64 @@ def ingest_event(req: IngestEvent) -> dict:
         session_id=req.session_id,
     )
     return {"ok": True}
+
+
+class MemoryWrite(BaseModel):
+    agent_id: str
+    source: str = "manual"
+    trust: str = "unknown"
+    content: str
+
+
+class MemoryWipe(BaseModel):
+    agent_id: Optional[str] = None
+    memory_id: Optional[int] = None
+
+
+@app.get("/api/memories")
+def api_memories(agent_id: Optional[str] = None) -> dict:
+    """记忆防护：列出记忆条目（来源/信任分级）。"""
+    return {"items": memory.list_memories(agent_id)}
+
+
+@app.post("/api/memories")
+def api_memory_write(req: MemoryWrite) -> dict:
+    """记忆防护：写入记忆（带来源元数据 + 信任分级）。"""
+    mid = memory.write(req.agent_id, req.source, req.trust, req.content)
+    events.add(
+        sev="info",
+        who=req.agent_id,
+        action="记忆写入",
+        msg=f"来源={req.source} 分级={req.trust} (id={mid})",
+        agent_id=req.agent_id,
+        trace_id=uuid.uuid4().hex[:12],
+        owasp="OWASP-Agentic-06 · MEMORY",
+        taint=req.trust == "low",
+    )
+    return {"ok": True, "id": mid}
+
+
+@app.post("/api/memories/verify")
+def api_memory_verify() -> dict:
+    """记忆防护：完整性校验，检出被篡改条目并触发告警。"""
+    bad = memory.verify()
+    for b in bad:
+        events.add(
+            sev="crit",
+            who=b["agent_id"],
+            action="记忆篡改",
+            msg=f"记忆完整性校验失败 id={b['id']} source={b['source']}",
+            agent_id=b["agent_id"],
+            trace_id=uuid.uuid4().hex[:12],
+            owasp="OWASP-Agentic-06 · TAMPER",
+            taint=True,
+            risk=80,
+        )
+    return {"ok": True, "tampered": bad, "count": len(bad)}
+
+
+@app.post("/api/memories/wipe")
+def api_memory_wipe(req: MemoryWipe) -> dict:
+    """记忆防护：擦除记忆（按 agent 或单条，处置记忆投毒）。"""
+    n = memory.wipe(req.agent_id, req.memory_id)
+    return {"ok": True, "deleted": n}

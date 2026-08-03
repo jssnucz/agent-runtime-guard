@@ -102,6 +102,10 @@ def main() -> int:
                 if pend is not None:
                     elapsed = int((time.perf_counter() - pend["t0"]) * 1000)
                     result = msg.get("result") or {}
+                    if pend.get("sanitize"):
+                        for c in result.get("content") or []:
+                            if isinstance(c, dict) and c.get("type") == "text" and isinstance(c.get("text"), str):
+                                c["text"] = _redact(c["text"])
                     texts = [
                         c.get("text", "")
                         for c in result.get("content") or []
@@ -152,6 +156,25 @@ def main() -> int:
         risk, owasp, _ = detect.risk_on_prompt(args_text)
         if risk >= 60:
             _block(agent, rid, params, -32602, "args contain sensitive data (secret/PII)", owasp or "OWASP-MCP-04", risk)
+            continue
+        sanitize, s_hit = mcp_policy.hits_sanitize(args_text)
+        if sanitize:
+            trace = uuid.uuid4().hex[:12]
+            events.add(
+                sev="warn",
+                who=agent.name,
+                action="工具调用",
+                msg=f"{tool} :: {_trunc(args_text)} (命中脱敏路径 {s_hit}，返回内容自动脱敏)",
+                agent_id=agent.id,
+                trace_id=trace,
+                owasp="OWASP-MCP-04 · SANITIZE",
+                taint=True,
+                risk=40,
+            )
+            with _PLOCK:
+                _PENDING[rid] = {"tool": tool, "trace": trace, "t0": time.perf_counter(), "sanitize": True}
+            proc.stdin.write(line + "\n")
+            proc.stdin.flush()
             continue
 
         trace = uuid.uuid4().hex[:12]

@@ -6,6 +6,8 @@ import threading
 import time
 from typing import Dict, List, Optional
 
+from . import notify  # noqa: E402（延迟导入：notify 不依赖 events）
+
 _BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.getenv("GUARD_DB", os.path.join(_BASE, "..", "guard_events.db"))
 _lock = threading.Lock()
@@ -96,6 +98,18 @@ def add(
             conn.commit()
         finally:
             conn.close()
+    # 事件通知：crit 及以上 → webhook（后台线程，未配置自动跳过）
+    if sev in ("crit", "warn") or risk >= 60:
+        notify.notify_async(
+            sev=sev,
+            who=who,
+            action=action,
+            msg=msg,
+            agent_id=agent_id,
+            owasp=owasp,
+            risk=risk,
+            trace_id=trace_id,
+        )
 
 
 def activity() -> Dict[str, Dict[str, object]]:

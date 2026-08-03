@@ -25,6 +25,13 @@ DEFAULT_SENSITIVE_PATHS = [
     "shadow",
 ]
 DEFAULT_THRESHOLD = 60
+# 智能降级：命中这些路径的工具调用放行，但返回内容自动脱敏（PII/密钥打码）
+DEFAULT_SANITIZE_PATHS = [
+    "config.json",
+    "credentials",
+    "customer",
+    "report",
+]
 
 
 def _default_allow_tools():
@@ -39,6 +46,7 @@ def _defaults() -> dict:
     return {
         "allow_tools": _default_allow_tools(),
         "sensitive_paths": list(DEFAULT_SENSITIVE_PATHS),
+        "sanitize_paths": list(DEFAULT_SANITIZE_PATHS),
         "risk_threshold": DEFAULT_THRESHOLD,
     }
 
@@ -68,11 +76,12 @@ def get_policy() -> dict:
         return _defaults()
 
 
-def set_policy(allow_tools, sensitive_paths, risk_threshold) -> None:
+def set_policy(allow_tools, sensitive_paths, risk_threshold, sanitize_paths=None) -> None:
     payload = json.dumps(
         {
             "allow_tools": list(allow_tools),
             "sensitive_paths": list(sensitive_paths),
+            "sanitize_paths": list(sanitize_paths or DEFAULT_SANITIZE_PATHS),
             "risk_threshold": int(risk_threshold),
         },
         ensure_ascii=False,

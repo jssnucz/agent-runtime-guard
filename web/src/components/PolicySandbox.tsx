@@ -5,6 +5,7 @@ import { API_BASE } from "@/lib/api";
 
 const TOOL_OPTIONS = ["read_file", "shell_exec", "send_message"];
 const SENSITIVE_OPTIONS = ["finance", "薪资", ".env", "/var/secrets", "C:\\Windows"];
+const SANITIZE_OPTIONS = ["config.json", "credentials", "customer", "report"];
 
 interface SandboxResult {
   total: number;
@@ -18,6 +19,7 @@ export default function PolicySandbox() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [allow, setAllow] = useState<string[]>(TOOL_OPTIONS);
   const [sensitive, setSensitive] = useState<string[]>(SENSITIVE_OPTIONS);
+  const [sanitize, setSanitize] = useState<string[]>(SANITIZE_OPTIONS);
   const [threshold, setThreshold] = useState(60);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SandboxResult | null>(null);
@@ -33,6 +35,7 @@ export default function PolicySandbox() {
         if (cancelled) return;
         setAllow(d.allow_tools ?? TOOL_OPTIONS);
         setSensitive(d.sensitive_paths ?? SENSITIVE_OPTIONS);
+        setSanitize(d.sanitize_paths ?? SANITIZE_OPTIONS);
         setReady(true);
       } catch {
         if (!cancelled) setReady(false);
@@ -52,6 +55,7 @@ export default function PolicySandbox() {
         body: JSON.stringify({
           allow_tools: allow,
           sensitive_paths: sensitive,
+          sanitize_paths: sanitize,
           risk_threshold: threshold,
         }),
       });
@@ -62,7 +66,7 @@ export default function PolicySandbox() {
     } finally {
       setLoading(false);
     }
-  }, [allow, sensitive, threshold]);
+  }, [allow, sensitive, sanitize, threshold]);
 
   const toggle = (arr: string[], set: (v: string[]) => void, v: string) =>
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -76,6 +80,7 @@ export default function PolicySandbox() {
         body: JSON.stringify({
           allow_tools: allow,
           sensitive_paths: sensitive,
+          sanitize_paths: sanitize,
           risk_threshold: threshold,
         }),
       });
@@ -87,7 +92,7 @@ export default function PolicySandbox() {
     } finally {
       setLoading(false);
     }
-  }, [allow, sensitive, threshold]);
+  }, [allow, sensitive, sanitize, threshold]);
 
   if (ready === false) {
     return (
@@ -131,6 +136,24 @@ export default function PolicySandbox() {
                 className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                   sensitive.includes(s)
                     ? "border-amber/40 bg-amber/10 text-amber"
+                    : "border-white/10 text-t3 hover:text-t1"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 text-[11.5px] text-t3">脱敏路径（放行但打码）</div>
+          <div className="flex flex-wrap gap-2">
+            {SANITIZE_OPTIONS.map((s) => (
+              <button
+                key={s}
+                onClick={() => toggle(sanitize, setSanitize, s)}
+                className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                  sanitize.includes(s)
+                    ? "border-cyan/40 bg-cyan/10 text-cyan"
                     : "border-white/10 text-t3 hover:text-t1"
                 }`}
               >

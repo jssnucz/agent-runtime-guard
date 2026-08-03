@@ -103,6 +103,19 @@ def main() -> int:
     r = c.call("tools/call", {"name": "send_message", "arguments": {"text": "key=sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"}}, rid=6)
     check("密钥参数拦截", "error" in r and "sensitive data" in r["error"]["message"], str(r)[:100])
 
+    r = c.call("tools/call", {"name": "read_file", "arguments": {"path": "C:/tmp/config.json"}}, rid=9)
+    txt = ""
+    if "result" in r:
+        txt = "".join(x.get("text", "") for x in r["result"].get("content", []) if x.get("type") == "text")
+    check("脱敏路径放行", "result" in r, f"len={len(txt)}")
+    check("返回内容已脱敏", "13800138000" not in txt and "sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456" not in txt and "***" in txt, txt[:80])
+
+    r = c.call("tools/call", {"name": "read_file", "arguments": {"path": "C:/tmp/plain.txt"}}, rid=10)
+    txt2 = ""
+    if "result" in r:
+        txt2 = "".join(x.get("text", "") for x in r["result"].get("content", []) if x.get("type") == "text")
+    check("普通文件无脱敏", "result" in r and "***" not in txt2, txt2[:80])
+
     proc.terminate()
     proc.wait(timeout=5)
 

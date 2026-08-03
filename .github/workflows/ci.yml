@@ -32,6 +32,8 @@ jobs:
           python tests/test_kb.py
           python tests/test_baseline.py
           python tests/test_approvals.py
+          python tests/test_notify.py
+          python tests/test_memory.py
 
   frontend:
     name: Frontend build (Next.js)
